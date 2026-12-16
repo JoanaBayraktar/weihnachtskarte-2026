@@ -14,7 +14,7 @@ https://joanabayraktar.github.io/weihnachtskarte-2026/
 - `img/k01.webp` bis `img/k24.webp`: die Kugelbilder, in der Reihenfolge der Legende (von der Spitze abwärts, Reihe für Reihe von links nach rechts)
 - `fonts/GrueneTypeNeue-Regular.otf`: Akzentschrift für Überschriften
 
-Fließtext in PT Sans (Google Fonts).
+- `fonts/PTSans-Regular.woff`, `fonts/PTSans-Bold.woff`: Fließtext (PT Sans von ParaType, lokal eingebunden, kein Google Fonts)
 
 ## Lokal ansehen
 

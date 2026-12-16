@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frohe Weihnachten</title>
 <meta name="claude:search" content="Interaktive digitale Weihnachtskarte: ein Christbaum aus 24 gemalten Kugeln, jede zeigt ein historisches Gebäude einer Gemeinde. Ein Klick auf eine Kugel öffnet ein Infofenster zum Gebäude. Startet mit einer Ladeanimation im Stil einer zugestellten E-Mail mit Briefumschlag. Dunkelgrün und Gold.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"PT Sans";src:url(fonts/PTSans-Regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"PT Sans";src:url(fonts/PTSans-Bold.woff) format("woff");font-weight:700;font-display:swap}
 @font-face{font-family:"GrueneType Neue";src:url(fonts/GrueneTypeNeue-Regular.otf) format("opentype");font-weight:400;font-display:swap}
 /* VOICE: warm, festlich, mit einem Augenzwinkern zum Mail-Versand
    IDEA: die gedruckte Weihnachtskarte, die per E-Mail im Briefumschlag ankommt und sich öffnet
@@ -101,6 +100,17 @@ main{transition:transform .5s cubic-bezier(.2,.9,.25,1);position:relative;z-inde
 .nav button:hover{background:rgba(244,213,141,.18)}
 .fly{position:fixed;z-index:12;transform-origin:0 0;will-change:transform;border-radius:50%;background:center/106% no-repeat;pointer-events:none;box-shadow:0 0 0 4px #edc66a,0 20px 50px rgba(0,0,0,.5)}
 
+.imp-btn{position:fixed;left:12px;bottom:8px;z-index:3;background:none;border:0;padding:6px 4px;font-size:12px;color:var(--mute);opacity:.75;text-decoration:underline;text-underline-offset:2px}
+.imp-btn:hover,.imp-btn:focus-visible{opacity:1;color:var(--ink)}
+.imp{width:min(460px,calc(100vw - 32px));max-height:min(80svh,640px);padding:26px 28px 24px;border:1px solid rgba(244,213,141,.3);border-radius:18px;background:linear-gradient(170deg,#0f4a30,#082d1d);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.imp::backdrop{background:rgba(3,20,12,.6)}
+.imp[open]{animation:impIn .3s cubic-bezier(.2,.9,.25,1)}
+@keyframes impIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.imp h2{margin:0 0 14px;font:30px/1 "GrueneType Neue",sans-serif;color:var(--gold)}
+.imp h3{margin:18px 0 4px;font-size:14px;font-weight:700;color:var(--gold)}
+.imp p{margin:0;font-size:15px;line-height:1.5;color:#dfe8e1}
+.imp a{color:var(--gold);overflow-wrap:anywhere}
+.imp .x{top:12px;right:12px}
 @media (min-width:1000px){body.open main{transform:translateX(-220px)}body.open #veil{background:rgba(3,20,12,.2)}}
 @media (max-width:700px){
   #panel{top:auto;bottom:0;height:auto;max-height:88svh;width:100%;border-left:0;border-top:1px solid rgba(244,213,141,.25);border-radius:22px 22px 0 0;transform:translateY(105%);padding:22px 20px 24px}
@@ -146,6 +156,19 @@ main{transition:transform .5s cubic-bezier(.2,.9,.25,1);position:relative;z-inde
     <span class="hint" id="hint"><i></i>Klicken Sie auf eine Kugel</span>
   </div>
 </main>
+
+<button class="imp-btn" id="impOpen" type="button">Impressum</button>
+<dialog class="imp" id="imp" aria-labelledby="impT">
+  <button class="x" id="impClose" type="button" aria-label="Schließen">×</button>
+  <h2 id="impT">Impressum</h2>
+  <p>Johannes Becher, MdL<br>Maximilianeum<br>Bayerischer Landtag<br>81627 München</p>
+  <h3>Kontakt</h3>
+  <p>Telefon: 089 4126 3761<br>E-Mail: <a href="mailto:johannes.becher@gruene-fraktion-bayern.de">johannes.becher@gruene-fraktion-bayern.de</a></p>
+  <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
+  <p>Johannes Becher, Anschrift wie oben</p>
+  <h3>Datenschutz</h3>
+  <p>Diese Seite setzt keine Cookies und nutzt kein Tracking. Bilder und Schriften liegen auf demselben Server. Gehostet wird sie bei GitHub Pages; dabei verarbeitet GitHub technisch notwendige Daten wie die IP-Adresse. Mehr dazu in der <a href="https://johannes-becher.de/datenschutz/">Datenschutzerklärung</a>.</p>
+</dialog>
 
 <div id="veil"></div>
 <aside id="panel" aria-hidden="true" aria-labelledby="pName">
@@ -241,7 +264,8 @@ function close(){if(cur<0)return;const k=document.querySelector(`.k[data-i="${cu
 const step=d=>{if(cur>=0)fill(cur=(cur+d+24)%24)};
 $('#balls').addEventListener('click',e=>{const k=e.target.closest('.k');if(k)open(+k.dataset.i,k)});
 $('#close').onclick=close;veil.onclick=close;$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-addEventListener('keydown',e=>{if(e.key==='Escape')close();if(cur>=0&&e.key==='ArrowRight')step(1);if(cur>=0&&e.key==='ArrowLeft')step(-1)});
+const imp=$('#imp');$('#impOpen').onclick=()=>imp.showModal();$('#impClose').onclick=()=>imp.close();imp.addEventListener('click',e=>{const r=imp.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)imp.close()});
+addEventListener('keydown',e=>{if(imp.open)return;if(e.key==='Escape')close();if(cur>=0&&e.key==='ArrowRight')step(1);if(cur>=0&&e.key==='ArrowLeft')step(-1)});
 }
 </script>
 </body>
