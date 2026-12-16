@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frohe Weihnachten</title>
+<meta name="claude:search" content="Interaktive digitale Weihnachtskarte: ein Christbaum aus 24 gemalten Kugeln, jede zeigt ein historisches Gebäude einer Gemeinde. Ein Klick auf eine Kugel öffnet ein Infofenster zum Gebäude. Startet mit einer Ladeanimation im Stil einer zugestellten E-Mail mit Briefumschlag. Dunkelgrün und Gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"GrueneType Neue";src:url(fonts/GrueneTypeNeue-Regular.otf) format("opentype");font-weight:400;font-display:swap}
+/* VOICE: warm, festlich, mit einem Augenzwinkern zum Mail-Versand
+   IDEA: die gedruckte Weihnachtskarte, die per E-Mail im Briefumschlag ankommt und sich öffnet
+   PICTURE: der Kugel-Christbaum der Karte, bildschirmfüllend, jede Kugel klickbar
+   COLOUR and TYPE: Tannengrün-Verlauf, Gold; GrueneType Neue für Akzente, PT Sans für Fließtext
+   LAYOUT: Karte zentriert in voller Höhe, Info-Panel rechts bzw. als Bottom-Sheet */
+:root{color-scheme:dark;--g0:#06281a;--g1:#0d4a2f;--g2:#1b6a45;--gold:#f4d58d;--gold2:#e2b24f;--gold3:#9c6d1d;--ink:#f6efe0;--mute:#b9cdbf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse 80% 70% at 50% 42%,var(--g2),var(--g1) 45%,var(--g0) 100%) fixed;color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.cond{font-family:"GrueneType Neue",sans-serif;font-style:normal;font-weight:400}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.flakes{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.13}
+.flakes svg{position:absolute;stroke:#cfe8d8;fill:none;stroke-width:1.4;stroke-linecap:round}
+
+/* ---------- Bühne ---------- */
+main{transition:transform .5s cubic-bezier(.2,.9,.25,1);position:relative;z-index:2;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px}
+.stage{--h:min(calc(100svh - 84px),calc((100vw - 20px)*1.3874));height:var(--h);aspect-ratio:314.645/436.535;position:relative;container-type:size}
+.star{position:absolute;left:49.2%;top:10.9%;width:11cqw;translate:-50% -50%;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.45))}
+.star svg{display:block;width:100%;animation:twinkle 4s ease-in-out infinite}
+@keyframes twinkle{50%{filter:brightness(1.18) drop-shadow(0 0 2.4cqw rgba(255,221,140,.55))}}
+.k{position:absolute;padding:0;border:0;border-radius:50%;translate:-50% -50%;aspect-ratio:1;background:#2a5a40 center/106% no-repeat;
+  box-shadow:0 0 0 .55cqw #edc66a,0 0 0 .8cqw #a5781f,0 1.3cqw 2.2cqw rgba(0,0,0,.5);transition:scale .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.k::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.42),rgba(255,255,255,0) 34%),radial-gradient(circle at 70% 85%,rgba(0,0,0,0),rgba(0,0,0,.22) 75%);pointer-events:none}
+.k:hover,.k:focus-visible{scale:1.13;z-index:5;box-shadow:0 0 0 .55cqw #ffe39e,0 0 0 .8cqw #c8952e,0 0 4cqw rgba(255,214,120,.65),0 1.6cqw 3cqw rgba(0,0,0,.55)}
+.k:focus-visible{outline:2px solid #fff;outline-offset:1.2cqw}
+.k.on{scale:1.13;z-index:5}
+.title{position:absolute;left:0;right:0;top:83.4%;text-align:center;color:var(--gold);line-height:.95;text-shadow:0 .3cqw .8cqw rgba(0,0,0,.35);pointer-events:none}
+.title b{display:block;font-size:9.6cqw;letter-spacing:.01em}
+.title span{display:block;font-size:5.6cqw;letter-spacing:.02em}
+.foot{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);font-size:14px;text-align:center}
+.foot strong{color:var(--gold);font-weight:700}
+.hint{display:inline-flex;align-items:center;gap:8px;font-size:13px;transition:opacity .4s}
+.hint i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(244,213,141,.7);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 9px rgba(244,213,141,0)}100%{box-shadow:0 0 0 0 rgba(244,213,141,0)}}
+
+/* Einblend-Animation nach dem Intro */
+.pre .k{scale:0;opacity:0}.pre .star{opacity:0;transform:translateY(-40cqw) rotate(-160deg)}.pre .title,.pre .foot{opacity:0;transform:translateY(16px)}
+.go .k{animation:pop .7s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(.35s + var(--i)*55ms)}
+.go .star{transition:transform 1s cubic-bezier(.2,1.25,.4,1),opacity .3s;transition-delay:.1s}
+.go .title,.go .foot{transition:opacity .8s,transform .8s;transition-delay:1.9s}
+@keyframes pop{0%{scale:0;opacity:0}100%{scale:1;opacity:1}}
+
+/* ---------- Intro / Ladebildschirm ---------- */
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse 70% 60% at 50% 45%,#13573a,#082f1f 70%,#051f14);transition:opacity .7s,visibility .7s}
+#intro.out{opacity:0;visibility:hidden}
+.ibox{width:min(420px,88vw);display:flex;flex-direction:column;align-items:center;gap:22px}
+.mail{width:100%;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.3);animation:drop .7s cubic-bezier(.2,1.3,.4,1) .2s both}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#3c2a06;font-weight:400}
+.mail div{flex:1;line-height:1.3}
+.mail p{margin:0;font-size:14px;color:var(--mute)}.mail p b{font-family:"GrueneType Neue",sans-serif;font-size:17px;color:var(--ink);font-weight:400}
+.mail time{align-self:flex-start;font-size:12px;color:var(--mute)}
+.env{position:relative;width:min(300px,72vw);aspect-ratio:3/2;perspective:900px;animation:rise .8s cubic-bezier(.2,1.2,.4,1) .45s both}
+@keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}}
+.env svg.e{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.back{z-index:0}.front{z-index:3;filter:drop-shadow(0 -3px 4px rgba(0,0,0,.12))}
+.mini{position:absolute;z-index:2;left:8%;right:8%;top:7%;height:88%;border-radius:4px;background:radial-gradient(circle at 50% 40%,#1d6c46,#0c4029);box-shadow:0 0 0 2px #edc66a inset;transition:transform .9s cubic-bezier(.4,0,.2,1) .4s;display:grid;place-items:center}
+.mini svg{width:42%}
+.flap{z-index:4;transform-origin:50% 0;transition:transform .7s cubic-bezier(.4,0,.2,1),z-index 0s .3s}
+.opened .flap{transform:rotateX(180deg);z-index:1}
+.opened .mini{transform:translateY(-52%)}
+.env{margin-top:clamp(40px,9vh,80px)}
+.mail{transition:opacity .5s,transform .5s}.ibox:has(.opened) .mail{opacity:0;transform:translateY(-14px)}
+.pm{position:absolute;right:9%;bottom:12%;width:26%;z-index:6;opacity:0;transform:scale(1.7) rotate(-14deg);transition:.35s cubic-bezier(.3,1.6,.5,1)}
+.pm.on{opacity:.8;transform:scale(1) rotate(-14deg)}
+.bar{width:100%;height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--gold2),var(--gold));box-shadow:0 0 12px rgba(244,213,141,.6)}
+.status{min-height:3em;text-align:center;font-size:15px;color:var(--mute)}
+.status b{display:block;font-family:"GrueneType Neue",sans-serif;font-size:19px;color:var(--ink);font-weight:400}
+.skip{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:10px;opacity:.8}
+
+/* ---------- Info-Panel ---------- */
+#veil{position:fixed;inset:0;z-index:10;background:rgba(3,20,12,.45);opacity:0;visibility:hidden;transition:.35s}
+#veil.on{opacity:1;visibility:visible}
+#panel{position:fixed;z-index:11;top:0;right:0;height:100%;width:min(440px,100vw);overflow-y:auto;background:linear-gradient(170deg,#0f4a30,#082d1d);border-left:1px solid rgba(244,213,141,.25);box-shadow:-20px 0 60px rgba(0,0,0,.45);padding:28px 32px 32px;transform:translateX(105%);transition:transform .5s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;gap:14px}
+#panel.on{transform:none}
+.x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font-size:22px;line-height:1}
+.x:hover{background:rgba(255,255,255,.14)}
+.pic{width:min(240px,60vw);aspect-ratio:1;border-radius:50%;margin:18px auto 6px;background:#2a5a40 center/106% no-repeat;box-shadow:0 0 0 5px #edc66a,0 0 0 8px #a5781f,0 20px 50px rgba(0,0,0,.5),0 0 70px rgba(244,213,141,.25)}
+.num{margin:0;text-align:center;color:var(--mute);font-size:13px}
+#panel h2{margin:0;text-align:center;font:clamp(36px,8vw,50px)/1.02 "GrueneType Neue",sans-serif;text-transform:uppercase;color:var(--gold);text-wrap:balance}
+.bld{margin:0;text-align:center;font-size:21px;font-family:"GrueneType Neue",sans-serif;font-weight:400;text-wrap:balance}
+.tags{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.tags span{font-size:13px;padding:3px 11px;border-radius:99px;border:1px solid rgba(244,213,141,.4);color:var(--gold);white-space:nowrap}
+.txt{margin:6px 0 0;font-size:17px;color:#dfe8e1;max-width:62ch}
+.nav{margin-top:auto;padding-top:14px;display:flex;justify-content:space-between;gap:10px}
+.nav button{flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(244,213,141,.35);background:rgba(244,213,141,.08);font-weight:400}
+.nav button:hover{background:rgba(244,213,141,.18)}
+.fly{position:fixed;z-index:12;transform-origin:0 0;will-change:transform;border-radius:50%;background:center/106% no-repeat;pointer-events:none;box-shadow:0 0 0 4px #edc66a,0 20px 50px rgba(0,0,0,.5)}
+
+@media (min-width:1000px){body.open main{transform:translateX(-220px)}body.open #veil{background:rgba(3,20,12,.2)}}
+@media (max-width:700px){
+  #panel{top:auto;bottom:0;height:auto;max-height:88svh;width:100%;border-left:0;border-top:1px solid rgba(244,213,141,.25);border-radius:22px 22px 0 0;transform:translateY(105%);padding:22px 20px 24px}
+  .pic{width:min(170px,44vw);margin-top:8px}
+  .foot{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#snow{display:none}}
+</style>
+</head>
+<body class="pre">
+
+<div id="intro" role="dialog" aria-label="Karte wird zugestellt">
+  <div class="ibox">
+    <div class="mail">
+      <span class="av">JB</span>
+      <div><p><b>Johannes Becher</b></p><p>Betreff: Frohe Weihnachten!</p></div>
+      <time>jetzt</time>
+    </div>
+    <div class="env" id="env">
+      <svg class="e back" viewBox="0 0 300 200" aria-hidden="true"><rect width="300" height="200" rx="8" fill="#d6c39b"/></svg>
+      <div class="mini"><svg viewBox="0 0 60 70" aria-hidden="true"><g fill="#edc66a"><path d="M30 2l2.4 5 5.4.6-4 3.7 1.1 5.3L30 14l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/><circle cx="30" cy="23" r="4"/><circle cx="24" cy="33" r="4"/><circle cx="36" cy="33" r="4"/><circle cx="18" cy="44" r="4.5"/><circle cx="30" cy="44" r="4.5"/><circle cx="42" cy="44" r="4.5"/><circle cx="12" cy="56" r="5"/><circle cx="24" cy="56" r="5"/><circle cx="36" cy="56" r="5"/><circle cx="48" cy="56" r="5"/></g></svg></div>
+      <svg class="e front" viewBox="0 0 300 200" aria-hidden="true"><path d="M0 6 150 132 300 6V192a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8Z" fill="#f4ead5"/><path d="M0 200 128 118M300 200 172 118" stroke="#e0d1b0" stroke-width="2"/></svg>
+      <svg class="e flap" viewBox="0 0 300 200" aria-hidden="true"><path d="M0 8a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8L158 124a12 12 0 0 1-16 0Z" fill="#ebdcbc" stroke="#ddcaa3" stroke-width="1.5"/></svg>
+      <svg class="pm" id="pm" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#2c4f8f" stroke-width="3"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="33"/></g><text x="50" y="47" text-anchor="middle" font-family="GrueneType Neue,sans-serif" font-size="15" fill="#2c4f8f">PER</text><text x="50" y="63" text-anchor="middle" font-family="GrueneType Neue,sans-serif" font-size="15" fill="#2c4f8f">E-MAIL</text></svg>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barI"></i></div>
+    <div class="status" id="status" aria-live="polite"><b>Ihre Weihnachtskarte wird zugestellt</b><span>Umschlag wird digital zugeklebt …</span></div>
+    <button class="skip" id="skip">Überspringen</button>
+  </div>
+</div>
+
+<div class="flakes" id="flakes" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main>
+  <div class="stage" id="stage">
+    <div class="star" aria-hidden="true"><svg viewBox="0 0 100 95"><path d="M50 0 61.8 36.3H100L69.1 58.8 80.9 95 50 72.6 19.1 95 30.9 58.8 0 36.3h38.2z" fill="#e9bf5c"/><path d="M50 0v53.5L61.8 36.3z" fill="#f6dc8e"/><path d="M50 53.5 100 36.3H61.8z" fill="#d9a948"/><path d="M50 53.5 69.1 58.8 100 36.3z" fill="#b98a2c"/><path d="M50 53.5 80.9 95 69.1 58.8z" fill="#a8791f"/><path d="M50 53.5V72.6L80.9 95z" fill="#c69636"/><path d="M50 53.5 19.1 95 50 72.6z" fill="#d7aa4d"/><path d="M50 53.5 30.9 58.8 19.1 95z" fill="#efcd78"/><path d="M50 53.5 0 36.3 30.9 58.8z" fill="#f3d585"/><path d="M50 53.5 38.2 36.3H0z" fill="#fbe7a8"/><path d="M50 0 38.2 36.3 50 53.5z" fill="#fff1c4"/></svg></div>
+    <div id="balls"></div>
+    <div class="title cond"><b>FROHE</b><span>FEIERTAGE</span></div>
+  </div>
+  <div class="foot">
+    <span>Frohe Weihnachten wünscht Ihnen <strong>Johannes Becher</strong></span>
+    <span class="hint" id="hint"><i></i>Klicken Sie auf eine Kugel</span>
+  </div>
+</main>
+
+<div id="veil"></div>
+<aside id="panel" aria-hidden="true" aria-labelledby="pName">
+  <button class="x" id="close" aria-label="Schließen">×</button>
+  <div class="pic" id="pPic"></div>
+  <p class="num" id="pNum"></p>
+  <h2 id="pName"></h2>
+  <p class="bld" id="pBld"></p>
+  <div class="tags" id="pTags"></div>
+  <p class="txt" id="pTxt"></p>
+  <div class="nav"><button id="prev">← Vorherige</button><button id="next">Nächste →</button></div>
+</aside>
+
+<script>
+{
+const POS=[[49.278,17.955,8.937],[50.841,27.008,12.764],[39.861,30.536,6.731],[37.077,36.261,7.176],[47.38,36.902,10.119],[58.914,34.575,10.1],[36.587,45.488,14.671],[58.231,48.741,24.084],[29.252,54.653,10.469],[41.1,55.166,9.547],[71.964,58.634,9.693],[24.685,62.707,9.986],[40.166,66.913,18.624],[55.946,62.886,10.304],[66.497,65.287,8.34],[76.524,65.667,8.327],[24.777,70.84,9.064],[55.374,71.841,10.157],[17.683,78.259,12.153],[31.915,78.246,12.192],[45.264,78.553,10.545],[56.333,79.781,8.327],[70.724,75.914,18.09],[84.533,80.039,7.71]];
+// [Gemeinde, Gebäude, Art, Datierung, Text]
+const D=[
+["Haag a.d. Amper","Pfarrkirche St. Laurentius","Kirche","Pfarrkirche seit 1902","Jahrhundertelang war St. Laurentius eine Filialkirche der Pfarrei Zolling. 1902 wurde Haag eigenständig und die Kirche zur Pfarrkirche erhoben. Ihr gelber Turm mit grüner Zwiebelhaube prägt das Ortsbild."],
+["Hallbergmoos","Alter Wirt","Gasthaus","","Hallbergmoos ist eine junge Gemeinde: Um 1828 gründete Freiherr Theodor von Hallberg-Broich den Ort bei der Trockenlegung des Erdinger Mooses und gab ihm seinen Namen. Der Alte Wirt an der Hauptstraße ist bis heute Gasthaus."],
+["Gammelsdorf","Filialkirche St. Georg, Gelbersdorf","Kirche","15. Jh., Hochaltar 1482","Die spätgotische Kirche im Ortsteil Gelbersdorf stammt aus dem 15. Jahrhundert, ihr Hochaltar von 1482. Bekannt ist Gammelsdorf auch durch die Schlacht von 1313, in der Ludwig der Bayer die Habsburger besiegte."],
+["Hörgertshausen","Pfarrkirche St. Jakobus d. Ä.","Kirche","","Die Pfarrkirche ist dem Pilgerpatron Jakobus dem Älteren geweiht. Mit ihrem schlanken Zwiebelturm steht sie mitten im Hopfenland der Hallertau."],
+["Zolling","Pfarrkirche St. Johannes der Täufer","Kirche","","Zolling ist eine sehr alte Pfarrei: Haag an der Amper etwa gehörte fast 1200 Jahre lang zu ihr. Die Pfarrkirche mit ihrem spitzen Turm überragt den Ort an der Amper."],
+["Attenkirchen","Pfarrkirche St. Johann Bapt. et Ev.","Kirche","1762, Turm 1848","Das Langhaus wurde 1762 errichtet, der markante Spitzturm kam erst 1848 dazu. Geweiht ist die Kirche gleich zwei Heiligen: Johannes dem Täufer und Johannes dem Evangelisten."],
+["Eching","Pfarrkirche St. Andreas","Kirche","Barocke Ausstattung","Zur barocken Ausstattung der Kirche sind sogar die originalen Kostenvoranschläge erhalten, für eine altbayerische Landkirche eine echte Seltenheit."],
+["Freising","Mariendom auf dem Domberg","Dom","1160–1205","Nach einem Brand entstand 1160–1205 die romanische Basilika mit ihren zwei Türmen. 1723/24 gestalteten die Brüder Asam den Innenraum barock um, zum 1000-jährigen Jubiläum des heiligen Korbinian. In der Krypta steht die berühmte Bestiensäule."],
+["Kirchdorf a.d. Amper","Pfarrkirche St. Martin","Kirche","1706–08, Turm 1775","Der barocke Bau entstand 1706 bis 1708. Der hohe Turm mit seiner Zwiebelhaube wurde erst 1775 vollendet."],
+["Rudelzhausen","Schimmelkapelle St. Stephan, Enzelhausen","Kapelle","erwähnt 1590","Der Sage nach verhungerte in der Kapelle ein Pferd: Viehdiebe sollen es dort versteckt haben, oder es folgte dem Gras der Fronleichnamsprozession hinein und wurde eingesperrt. Daher der Name Schimmelkapelle. Erstmals erwähnt wird sie 1590."],
+["Langenbach","Pfarrkirche St. Nikolaus von Myra","Kirche","","Patron der Pfarrkirche ist der heilige Nikolaus von Myra. Passender kann eine Kugel am Weihnachtsbaum kaum sein."],
+["Allershausen","Pfarrkirche St. Josef","Kirche","Pfarrei seit 1152","Die Pfarrei wird schon 1152 erwähnt. Im September 1944 traf eine Bombe die Kirche und richtete schwere Schäden an. Heute ist die gelbe Fassade mit dem spitzen Turm ein Blickfang im Ort."],
+["Neufahrn","Wallfahrtskirche St. Wilgefortis","Kirche","Wallfahrt seit 1527 belegt","Mirakeltafeln von 1527 belegen, dass hier schon damals ein wundertätiges Kreuz verehrt wurde. Im 17. Jahrhundert deutete man es als heilige Wilgefortis, im Volksmund „Kümmernis“. Eine der ganz wenigen Kirchen mit diesem Patrozinium."],
+["Au i.d. Hallertau","Auer Schloss (Schlossbrauerei)","Schloss","seit 1846 Familie Beck von Peccoz","Seit 1846 gehören Schloss und Brauerei den Freiherren Beck von Peccoz, die die Schlossbrauerei heute in sechster Generation führen. Au liegt mitten in der Hallertau, dem größten zusammenhängenden Hopfenanbaugebiet der Welt."],
+["Marzling","Pfarrkirche St. Martin","Kirche","","Der Turm mit seinem steilen Satteldach ist das Erkennungszeichen der Pfarrkirche. St. Martin ist der Patron der Teilenden, ein schöner Gedanke zu Weihnachten."],
+["Hohenkammer","Schloss Hohenkammer","Schloss","Renaissance","Das von Wassergräben umgebene Renaissanceschloss gehört seit 2003 der Munich Re, die es umfassend restaurieren ließ. Heute ist es Hotel und Tagungszentrum."],
+["Kranzberg","Pfarrkirche St. Quirin","Kirche","","Die Kirche ist dem römischen Märtyrer Quirinus geweiht und Mittelpunkt des Pfarrverbands Kranzberg mit Hohenbercha und Wippenhausen."],
+["Wolfersdorf","Pfarrkirche St. Peter und Paul","Kirche","","Die Kirche der Apostel Petrus und Paulus prägt mit ihrem spitzen Turm das Bild des Ortes im Norden des Landkreises."],
+["Fahrenzhausen","Pfarrkirche St. Vitus","Kirche","","Patron der Kirche ist St. Vitus, einer der Vierzehn Nothelfer. Der Turm mit grüner Zwiebelhaube ist ein typisches Bild im Ampertal."],
+["Nandlstadt","Pfarrkirche St. Martin","Kirche","Neubau 1864","Die Kirche wurde 1864 neu gebaut. Der Markt Nandlstadt liegt im Herzen der Hallertau und ist eng mit dem Hopfenanbau verbunden."],
+["Mauern","Hofmarkschloss Mauern","Schloss","1687, heute Rathaus","Das Hofmarkschloss entstand 1687 anstelle eines Vorgängerbaus, 1785 bekam es sein Mansardgeschoss mit Walmdach. Heute ist es Rathaus und Sitz der Verwaltungsgemeinschaft; nach der Sanierung wurde es 2021 neu eingeweiht."],
+["Paunzhausen","Filialkirche Mariä Himmelfahrt, Johanneck","Kirche","Gotik","Die kleine gotische Saalkirche im Ortsteil Johanneck ist Mariä Himmelfahrt geweiht. Mit ihrem spitzen Turm ist sie schon von Weitem zu sehen."],
+["Moosburg a.d. Isar","Grieserie (Haus am Gries)","Bürgerhaus","Kern 15./16. Jh.","Das Haus am Gries in der Leinbergerstraße ist eines der ältesten erhaltenen Häuser Moosburgs, sein Kern stammt aus dem späten 15. bis mittleren 16. Jahrhundert. Nachdem es ab 1984 leer stand und verfiel, kaufte Johannes Becher es 2021 und ließ es denkmalgerecht sanieren. Heute ist die Grieserie Galerie, Treffpunkt und Wohnhaus. 2025 erhielt sie den Oberbayerischen Denkmalpreis."],
+["Wang","Schloss Isareck","Schloss","1559–1570","Der Sitz Isareck ist schon seit 1283 belegt. Das heutige Schloss ließ Herzog Albrecht V. 1559 bis 1570 erbauen. Seit 1824 ist es im Besitz der Grafen von La Rosée."]
+];
+const $=s=>document.querySelector(s);
+const img=i=>`img/k${String(i+1).padStart(2,'0')}.webp`;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Kugeln
+$('#balls').innerHTML=POS.map((p,i)=>`<button class="k" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;--i:${i};background-image:url(${img(i)})" data-i="${i}" aria-label="${D[i][0]}: ${D[i][1]}"></button>`).join('');
+
+// Deko-Schneeflocken wie auf der Karte
+const flake=s=>`<svg width="${s}" height="${s}" viewBox="-50 -50 100 100">${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a})"><path d="M0 0V-46M0-18l-9-9M0-18l9-9M0-32l-7-7M0-32l7-7"/></g>`).join('')}</svg>`;
+$('#flakes').innerHTML=[[4,9,120],[86,14,90],[90,58,70],[6,62,80],[78,86,130],[14,90,60],[70,6,46],[26,30,40]].map(([x,y,s])=>flake(s).replace('<svg',`<svg style="left:${x}%;top:${y}%"`)).join('');
+
+// Schneefall
+const cv=$('#snow'),cx=cv.getContext('2d');let fl=[],W=0,H=0;
+const size=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;fl=Array.from({length:Math.round(innerWidth/14)},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.8+.6)*devicePixelRatio,v:Math.random()*.5+.25,o:Math.random()*6}))};
+addEventListener('resize',size);size();
+const tick=t=>{cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.55)';for(const f of fl){f.y+=f.v*devicePixelRatio;f.x+=Math.sin(t/1600+f.o)*.25*devicePixelRatio;if(f.y>H){f.y=-5;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}requestAnimationFrame(tick)};
+if(!reduce)requestAnimationFrame(tick);
+
+// Intro: echte Ladefortschritte + Mindestdauer
+const MSG=["Umschlag wird digital zugeklebt …","Briefmarke wird eingespart …","Postbote bekommt heute frei …","24 Kugeln werden poliert …","Christbaum wird aufgestellt …"];
+let loaded=0,shown=0,done=false;const t0=performance.now(),MIN=reduce?300:3600;
+POS.forEach((_,i)=>{const im=new Image();im.onload=im.onerror=()=>loaded++;im.src=img(i)});
+const st=$('#status span'),bar=$('#barI');let mi=0;
+const loop=()=>{if(done)return;const tp=Math.min(1,(performance.now()-t0)/MIN),lp=loaded/POS.length;const target=Math.min(tp,lp);shown+=(target-shown)*.12;
+  bar.style.width=(shown*100).toFixed(1)+'%';const m=Math.min(MSG.length-1,Math.floor(shown*MSG.length));if(m!==mi){mi=m;st.textContent=MSG[m]}
+  if(shown>.995)return deliver();requestAnimationFrame(loop)};
+requestAnimationFrame(loop);
+setTimeout(()=>{if(!done)deliver()},12000);
+function deliver(){if(done)return;done=true;bar.style.width='100%';
+  $('#status').innerHTML='<b>Zugestellt!</b><span>Ganz ohne Briefmarke.</span>';$('#pm').classList.add('on');
+  setTimeout(()=>$('#env').classList.add('opened'),reduce?0:650);
+  setTimeout(openCard,reduce?100:2100)}
+function openCard(){$('#intro').classList.add('out');document.body.classList.replace('pre','go')}
+$('#skip').onclick=()=>{done=true;openCard()};
+
+// Info-Panel
+let cur=-1;const panel=$('#panel'),veil=$('#veil');
+function fill(i){const d=D[i];$('#pPic').style.backgroundImage=`url(${img(i)})`;$('#pNum').textContent=`Kugel ${i+1} von 24`;$('#pName').textContent=d[0];$('#pBld').textContent=d[1];
+  $('#pTags').innerHTML=[d[2],d[3]].filter(Boolean).map(t=>`<span>${t}</span>`).join('');$('#pTxt').textContent=d[4];
+  document.querySelectorAll('.k').forEach(k=>k.classList.toggle('on',+k.dataset.i===i))}
+function open(i,from){const first=cur<0;cur=i;fill(i);$('#hint').style.opacity=0;
+  document.body.classList.add('open');panel.classList.add('on');veil.classList.add('on');panel.setAttribute('aria-hidden','false');
+  if(first&&from&&!reduce){const a=from.getBoundingClientRect(),pic=$('#pPic');pic.style.visibility='hidden';
+    const pr=panel.getBoundingClientRect(),b=pic.getBoundingClientRect(),L=b.left+(panel.offsetLeft-pr.left),T=b.top+(panel.offsetTop-pr.top),f=document.createElement('div');
+    f.className='fly';f.style.cssText=`left:${L}px;top:${T}px;width:${b.width}px;height:${b.height}px;background-image:url(${img(i)})`;document.body.append(f);
+    from.style.visibility='hidden';
+    f.animate([{transform:`translate(${a.left-L}px,${a.top-T}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.3,.9,.3,1)',fill:'both'}).onfinish=()=>{pic.style.visibility='';from.style.visibility='';f.remove()}}
+  setTimeout(()=>$('#close').focus({preventScroll:true}),50)}
+function close(){if(cur<0)return;const k=document.querySelector(`.k[data-i="${cur}"]`);cur=-1;document.body.classList.remove('open');panel.classList.remove('on');veil.classList.remove('on');panel.setAttribute('aria-hidden','true');document.querySelectorAll('.k.on').forEach(k=>k.classList.remove('on'));k&&k.focus({preventScroll:true})}
+const step=d=>{if(cur>=0)fill(cur=(cur+d+24)%24)};
+$('#balls').addEventListener('click',e=>{const k=e.target.closest('.k');if(k)open(+k.dataset.i,k)});
+$('#close').onclick=close;veil.onclick=close;$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(e.key==='Escape')close();if(cur>=0&&e.key==='ArrowRight')step(1);if(cur>=0&&e.key==='ArrowLeft')step(-1)});
+}
+</script>
+</body>
+</html>
